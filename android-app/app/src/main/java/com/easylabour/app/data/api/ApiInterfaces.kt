@@ -104,15 +104,33 @@ data class Payment(
     val paymentStatus: String
 )
 
-interface NotificationService {
-    @GET("api/notifications/{userId}")
-    suspend fun getNotifications(@Path("userId") userId: String): List<NotificationDto>
+interface NotificationApiService {
+    @GET("api/v1/notifications")
+    suspend fun getNotifications(): List<NotificationDto>
+
+    @PUT("api/v1/notifications/{id}/read")
+    suspend fun markAsRead(@Path("id") id: Long)
+
+    @POST("api/v1/notifications/tokens")
+    suspend fun registerToken(@Body request: DeviceTokenRequest)
+
+    @DELETE("api/v1/notifications/tokens/{token}")
+    suspend fun deleteToken(@Path("token") token: String)
 }
 
 data class NotificationDto(
-    val id: String?,
-    val userId: String?,
-    val message: String?,
-    val type: String?,
-    val read: Boolean?
+    val id: Long,
+    val userId: String,
+    val title: String,
+    val message: String,
+    val notificationType: String,
+    val referenceType: String?,
+    val referenceId: String?,
+    val isRead: Boolean,
+    val createdAt: String?
+)
+
+data class DeviceTokenRequest(
+    val token: String,
+    val deviceType: String = "ANDROID"
 )

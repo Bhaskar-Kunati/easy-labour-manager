@@ -26,6 +26,11 @@ class SessionManager @Inject constructor(@ApplicationContext context: Context) {
         get() = sharedPreferences.getString("jwt_token", null)
         set(value) = sharedPreferences.edit().putString("jwt_token", value).apply()
 
+    /** Persisted FCM device token for the current user. Cleared on logout. */
+    var fcmToken: String?
+        get() = sharedPreferences.getString("fcm_token", null)
+        set(value) = sharedPreferences.edit().putString("fcm_token", value).apply()
+
     var currentUser: UserDto? = null
 
     fun logout() {

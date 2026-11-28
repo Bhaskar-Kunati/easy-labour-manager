@@ -1,11 +1,17 @@
 package com.easylabour.app.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.easylabour.app.ui.screens.*
+import com.easylabour.app.viewmodel.AuthState
+import com.easylabour.app.viewmodel.AuthViewModel
 
 @Composable
 fun AppNavigation(navController: NavHostController) {
@@ -66,16 +72,24 @@ fun AppNavigation(navController: NavHostController) {
             val role = backStackEntry.arguments?.getString("role") ?: "CUSTOMER"
             val username = backStackEntry.arguments?.getString("username") ?: ""
             val email = backStackEntry.arguments?.getString("email") ?: ""
-            
+
+            val authViewModel: AuthViewModel = hiltViewModel()
+            val authState by authViewModel.authState.collectAsState()
+
+            // Navigate to login when logout completes (FCM deregistration finished or failed)
+            LaunchedEffect(authState) {
+                if (authState is AuthState.LoggedOut) {
+                    navController.navigate("login") {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
+            }
+
             MainScreen(
                 userRole = role,
                 username = username,
                 email = email,
-                onLogout = {
-                    navController.navigate("login") {
-                        popUpTo(0) { inclusive = true }
-                    }
-                },
+                onLogout = { authViewModel.logout() },
                 onNavigateToTracking = { bookingId ->
                     navController.navigate("tracking/$bookingId")
                 },

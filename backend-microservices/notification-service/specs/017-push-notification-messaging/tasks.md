@@ -63,11 +63,11 @@
 
 ### Implementation for User Story 2
 
-- [ ] T013 [P] [US2] Create DeviceToken entity model in `backend-microservices/notification-service/src/main/java/com/easylabour/notificationservice/domain/DeviceToken.java`
-- [ ] T014 [P] [US2] Create DeviceTokenRepository interface in `backend-microservices/notification-service/src/main/java/com/easylabour/notificationservice/infrastructure/persistence/DeviceTokenRepository.java`
-- [ ] T015 [US2] Implement DeviceTokenController REST endpoint for token registration (`POST /api/v1/notifications/tokens`) in `backend-microservices/notification-service/src/main/java/com/easylabour/notificationservice/web/controller/DeviceTokenController.java`
-- [ ] T016 [P] [US2] Integrate Firebase Messaging SDK and foreground/background push handlers in `android-app/app/src/main/java/com/easylabour/app/service/MyFirebaseMessagingService.kt`
-- [ ] T017 [US2] Implement Notification Inbox screen and ViewModel with Jetpack Compose in `android-app/app/src/main/java/com/easylabour/app/ui/notifications/`
+- [x] T013 [P] [US2] Create DeviceToken entity model in `backend-microservices/notification-service/src/main/java/com/easylabour/notificationservice/domain/DeviceToken.java`
+- [x] T014 [P] [US2] Create DeviceTokenRepository interface in `backend-microservices/notification-service/src/main/java/com/easylabour/notificationservice/infrastructure/persistence/DeviceTokenRepository.java`
+- [x] T015 [US2] Implement DeviceTokenController REST endpoint for token registration (`POST /api/v1/notifications/tokens`) in `backend-microservices/notification-service/src/main/java/com/easylabour/notificationservice/web/controller/DeviceTokenController.java`
+- [x] T016 [P] [US2] Integrate Firebase Messaging SDK and foreground/background push handlers in `android-app/app/src/main/java/com/easylabour/app/service/MyFirebaseMessagingService.kt`
+- [x] T017 [US2] Implement Notification Inbox screen and ViewModel with Jetpack Compose in `android-app/app/src/main/java/com/easylabour/app/ui/notifications/`
 
 **Checkpoint**: User Stories 1 and 2 work independently
 
@@ -81,9 +81,9 @@
 
 ### Implementation for User Story 3
 
-- [ ] T018 [P] [US3] Create Announcement entity model in `backend-microservices/notification-service/src/main/java/com/easylabour/notificationservice/domain/Announcement.java`
-- [ ] T019 [P] [US3] Create AnnouncementRepository interface in `backend-microservices/notification-service/src/main/java/com/easylabour/notificationservice/infrastructure/persistence/AnnouncementRepository.java`
-- [ ] T020 [US3] Implement Admin Announcement controller (`POST /api/v1/admin/announcements`) with `ROLE_ADMIN` security in `backend-microservices/notification-service/src/main/java/com/easylabour/notificationservice/web/controller/AdminAnnouncementController.java`
+- [x] T018 [P] [US3] Create Announcement entity model in `backend-microservices/notification-service/src/main/java/com/easylabour/notificationservice/domain/Announcement.java`
+- [x] T019 [P] [US3] Create AnnouncementRepository interface in `backend-microservices/notification-service/src/main/java/com/easylabour/notificationservice/infrastructure/persistence/AnnouncementRepository.java`
+- [x] T020 [US3] Implement Admin Announcement controller (`POST /api/v1/admin/announcements`) with `ROLE_ADMIN` security in `backend-microservices/notification-service/src/main/java/com/easylabour/notificationservice/web/controller/AdminAnnouncementController.java`
 
 **Checkpoint**: All user stories functional
 
@@ -93,9 +93,9 @@
 
 **Purpose**: Validation, testing, and quickstart verification
 
-- [ ] T021 [P] Add unit tests for NotificationService in `backend-microservices/notification-service/src/test/java/com/easylabour/notificationservice/application/service/NotificationServiceTest.java`
-- [ ] T022 [P] Add controller security and integration tests in `backend-microservices/notification-service/src/test/java/com/easylabour/notificationservice/web/controller/NotificationControllerTest.java`
-- [ ] T023 Run quickstart.md validation scenarios and verify backend compilation (`./gradlew compileJava`)
+- [x] T021 [P] Add unit tests for NotificationService in `backend-microservices/notification-service/src/test/java/com/easylabour/notificationservice/application/service/NotificationServiceTest.java`
+- [x] T022 [P] Add controller security and integration tests in `backend-microservices/notification-service/src/test/java/com/easylabour/notificationservice/web/controller/NotificationControllerTest.java`
+- [x] T023 Run quickstart.md validation scenarios and verify backend compilation (`./gradlew compileJava`)
 
 ---
 

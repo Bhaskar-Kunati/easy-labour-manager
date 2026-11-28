@@ -67,6 +67,25 @@ class AuthViewModel @Inject constructor(
             }
         }
     }
+
+    /**
+     * Attempts to deregister the FCM device token from the backend, then clears local session.
+     * Deregistration failure is non-fatal: the session is always cleared.
+     * Callers should observe [authState] for [AuthState.LoggedOut] to trigger navigation.
+     */
+    fun logout() {
+        if (_authState.value == AuthState.LoggingOut || _authState.value == AuthState.LoggedOut) return
+        _authState.value = AuthState.LoggingOut
+        viewModelScope.launch {
+            try {
+                repository.logout()
+            } catch (e: Exception) {
+                // Non-fatal, session cleared in repository
+            } finally {
+                _authState.value = AuthState.LoggedOut
+            }
+        }
+    }
 }
 
 sealed class AuthState {
@@ -74,6 +93,8 @@ sealed class AuthState {
     object Loading : AuthState()
     object OtpSent : AuthState()
     object OtpVerified : AuthState()
+    object LoggingOut : AuthState()
+    object LoggedOut : AuthState()
     data class Success(val response: AuthResponse) : AuthState()
     data class Error(val message: String) : AuthState()
 }

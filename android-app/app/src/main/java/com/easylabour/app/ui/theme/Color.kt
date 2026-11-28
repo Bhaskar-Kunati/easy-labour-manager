@@ -29,6 +29,7 @@ val Green = Color(0xFF2E7D32)
 val Amber = Color(0xFFF9A825)
 val Red = Color(0xFFD32F2F)
 val Blue = Color(0xFF1976D2)
+val PrimaryBlue = Blue
 
 // Extras
 val BlushPink = Color(0xFFF9EEF3)

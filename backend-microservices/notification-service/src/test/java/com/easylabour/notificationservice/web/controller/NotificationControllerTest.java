@@ -51,6 +51,16 @@ class NotificationControllerTest {
 
     @Test
     @WithMockUser(username = "+1234567890")
+    void testUnreadCountSuccess() throws Exception {
+        Mockito.when(notificationService.getUnreadCount("+1234567890")).thenReturn(2L);
+
+        mockMvc.perform(get("/api/v1/notifications/unread-count"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("2"));
+    }
+
+    @Test
+    @WithMockUser(username = "+1234567890")
     void testMarkAsReadSuccess() throws Exception {
         Mockito.doNothing().when(notificationService).markAsRead(eq(1L), eq("+1234567890"));
 

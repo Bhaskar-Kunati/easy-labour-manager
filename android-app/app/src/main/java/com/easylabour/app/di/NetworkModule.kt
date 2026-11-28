@@ -66,4 +66,8 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideReviewService(retrofit: Retrofit): ReviewService = retrofit.create(ReviewService::class.java)
+
+    @Provides
+    @Singleton
+    fun provideNotificationApiService(retrofit: Retrofit): NotificationApiService = retrofit.create(NotificationApiService::class.java)
 }

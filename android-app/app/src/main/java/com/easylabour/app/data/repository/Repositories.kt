@@ -3,6 +3,7 @@ package com.easylabour.app.data.repository
 import com.easylabour.app.data.api.AuthService
 import com.easylabour.app.data.api.BookingService
 import com.easylabour.app.data.api.LoginRequest
+import com.easylabour.app.data.api.NotificationApiService
 import com.easylabour.app.data.api.OtpRequest
 import com.easylabour.app.data.api.OtpVerificationRequest
 import com.easylabour.app.data.api.ReviewService
@@ -14,7 +15,8 @@ import javax.inject.Singleton
 @Singleton
 class AuthRepository @Inject constructor(
     private val authService: AuthService,
-    private val sessionManager: SessionManager
+    private val sessionManager: SessionManager,
+    private val notificationApiService: NotificationApiService
 ) {
     suspend fun sendOtp(mobileNumber: String): String = authService.sendOtp(OtpRequest(mobileNumber))
 
@@ -28,7 +30,20 @@ class AuthRepository @Inject constructor(
 
     suspend fun register(userDto: UserDto): String = authService.register(userDto)
 
-    fun logout() {
+    /**
+     * Deregisters the user's FCM device token from the backend, then clears local session.
+     * Backend deregistration failure is non-fatal: local credentials are always cleared.
+     */
+    suspend fun logout() {
+        val fcmToken = sessionManager.fcmToken
+        if (!fcmToken.isNullOrBlank()) {
+            try {
+                notificationApiService.deleteToken(fcmToken)
+            } catch (e: Exception) {
+                // Deregistration failure (network, 401, etc.) must not block logout.
+                // The session is cleared below regardless.
+            }
+        }
         sessionManager.logout()
     }
 }
