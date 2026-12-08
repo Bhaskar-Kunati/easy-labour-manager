@@ -5,59 +5,64 @@ import { ServiceItem } from '@/types';
 import { apiClient } from '@/lib/api-client';
 import { Search, Wrench, Clock, DollarSign, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
+import ErrorBanner from '@/components/common/ErrorBanner';
+import { SkeletonCard } from '@/components/common/SkeletonLoader';
 
 export default function ServiceCatalogPage() {
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchServices = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiClient.get('/api/v1/services');
+      setServices(res.data || []);
+    } catch {
+      setError('Unable to fetch services from backend API. Displaying standard catalog.');
+      setServices([
+        {
+          serviceId: 'S-1',
+          title: 'Expert Plumbing Repair & Pipe Fitting',
+          description: 'Professional plumbing services for leaks, fixture installations, and pipe repairs.',
+          category: 'Plumbing',
+          price: 75.00,
+          estimatedDuration: '1-2 hours',
+        },
+        {
+          serviceId: 'S-2',
+          title: 'Electrical Wiring & Appliance Setup',
+          description: 'Certified electrical troubleshooting, switchboard repairs, and appliance installation.',
+          category: 'Electrical',
+          price: 90.00,
+          estimatedDuration: '2 hours',
+        },
+        {
+          serviceId: 'S-3',
+          title: 'General Carpentry & Furniture Assembly',
+          description: 'Custom woodworking, door repairs, and flat-pack furniture assembly.',
+          category: 'Carpentry',
+          price: 65.00,
+          estimatedDuration: '1.5 hours',
+        },
+        {
+          serviceId: 'S-4',
+          title: 'Deep House Cleaning & Sanitization',
+          description: 'Comprehensive residential cleaning, deep sanitization, and floor care.',
+          category: 'Cleaning',
+          price: 50.00,
+          estimatedDuration: '3 hours',
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchServices = async () => {
-      try {
-        const res = await apiClient.get('/api/v1/catalog/services');
-        setServices(res.data || []);
-      } catch {
-        // Fallback mock services for development/testing
-        setServices([
-          {
-            serviceId: 'S-1',
-            title: 'Expert Plumbing Repair & Pipe Fitting',
-            description: 'Professional plumbing services for leaks, fixture installations, and pipe repairs.',
-            category: 'Plumbing',
-            price: 75.00,
-            estimatedDuration: '1-2 hours',
-          },
-          {
-            serviceId: 'S-2',
-            title: 'Electrical Wiring & Appliance Setup',
-            description: 'Certified electrical troubleshooting, switchboard repairs, and appliance installation.',
-            category: 'Electrical',
-            price: 90.00,
-            estimatedDuration: '2 hours',
-          },
-          {
-            serviceId: 'S-3',
-            title: 'General Carpentry & Furniture Assembly',
-            description: 'Custom woodworking, door repairs, and flat-pack furniture assembly.',
-            category: 'Carpentry',
-            price: 65.00,
-            estimatedDuration: '1.5 hours',
-          },
-          {
-            serviceId: 'S-4',
-            title: 'Deep House Cleaning & Sanitization',
-            description: 'Comprehensive residential cleaning, deep sanitization, and floor care.',
-            category: 'Cleaning',
-            price: 50.00,
-            estimatedDuration: '3 hours',
-          },
-        ]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchServices();
   }, []);
 
@@ -69,8 +74,10 @@ export default function ServiceCatalogPage() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="text-center max-w-3xl mx-auto mb-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      {error && <ErrorBanner message={error} onRetry={fetchServices} />}
+
+      <div className="text-center max-w-3xl mx-auto">
         <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Service Catalog & Pricing</h1>
         <p className="text-gray-600 mt-2">Browse trusted labor services and book certified technicians instantly.</p>
 
@@ -103,7 +110,11 @@ export default function ServiceCatalogPage() {
       </div>
 
       {loading ? (
-        <p className="text-center text-gray-500 py-12">Loading service catalog...</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {[1, 2, 3].map((i) => (
+            <SkeletonCard key={i} />
+          ))}
+        </div>
       ) : filteredServices.length === 0 ? (
         <div className="text-center py-12 bg-white rounded-2xl border border-gray-100 shadow-sm">
           <p className="text-gray-500 mb-2">No services found matching your criteria.</p>

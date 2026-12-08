@@ -1,12 +1,9 @@
 package com.easylabour.userservice.web.controller;
 
 import com.easylabour.userservice.application.service.WorkerService;
-import com.easylabour.userservice.domain.model.User;
-import com.easylabour.userservice.domain.model.UserType;
 import com.easylabour.userservice.domain.model.WorkerAvailability;
 import com.easylabour.userservice.domain.model.WorkerProfile;
 import com.easylabour.userservice.domain.model.WorkerSkill;
-import com.easylabour.userservice.infrastructure.persistence.JpaUserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -18,16 +15,16 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class WorkerController {
     private final WorkerService workerService;
-    private final JpaUserRepository userRepository;
 
     private String getAuthenticatedWorkerUserId() {
-        String phoneNumber = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = userRepository.findByPhoneNumber(phoneNumber)
-            .orElseThrow(() -> new RuntimeException("User not found"));
-        if (user.getUserType() != UserType.LABOUR) {
+        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isWorker = auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_WORKER") || a.getAuthority().equals("ROLE_LABOUR") || a.getAuthority().equals("WORKER") || a.getAuthority().equals("LABOUR"));
+        if (!isWorker) {
             throw new AccessDeniedException("Access denied: user is not a worker");
         }
-        return user.getId();
+        return userId;
     }
 
     @GetMapping("/profile")

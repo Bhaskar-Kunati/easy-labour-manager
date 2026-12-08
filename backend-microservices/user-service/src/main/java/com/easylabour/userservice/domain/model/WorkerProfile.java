@@ -19,9 +19,8 @@ public class WorkerProfile {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @OneToOne
-    @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false, unique = true)
-    private User user;
+    @Column(name = "user_id", nullable = false, unique = true)
+    private String userId;
 
     @Column(nullable = false)
     private String fullName;
@@ -32,6 +31,8 @@ public class WorkerProfile {
     private Double rating = 0.0;
     @Builder.Default
     private Integer totalJobs = 0;
+    @Builder.Default
+    private Integer reviewCount = 0;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

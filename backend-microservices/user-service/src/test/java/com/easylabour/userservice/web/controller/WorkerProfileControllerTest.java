@@ -1,20 +1,17 @@
 package com.easylabour.userservice.web.controller;
 
 import com.easylabour.userservice.application.service.WorkerService;
-import com.easylabour.userservice.domain.model.User;
-import com.easylabour.userservice.domain.model.UserType;
+import com.easylabour.userservice.config.SecurityConfig;
 import com.easylabour.userservice.domain.model.WorkerProfile;
-import com.easylabour.userservice.infrastructure.persistence.JpaUserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -25,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(WorkerController.class)
+@Import(SecurityConfig.class)
 class WorkerProfileControllerTest {
 
     @Autowired
@@ -36,22 +34,17 @@ class WorkerProfileControllerTest {
     @MockBean
     private WorkerService workerService;
 
-    @MockBean
-    private JpaUserRepository userRepository;
-
     @Test
-    @WithMockUser(username = "9876543210")
+    @WithMockUser(username = "user-1", roles = {"WORKER"})
     void testGetProfileSuccess() throws Exception {
-        User user = User.builder().id("user-1").phoneNumber("9876543210").userType(UserType.LABOUR).build();
         WorkerProfile profile = WorkerProfile.builder()
                 .id(1L)
-                .user(user)
+                .userId("user-1")
                 .fullName("John Worker")
                 .experienceYears(4)
                 .workingRadius(12)
                 .build();
 
-        when(userRepository.findByPhoneNumber("9876543210")).thenReturn(Optional.of(user));
         when(workerService.getProfileByUserId("user-1")).thenReturn(profile);
 
         mockMvc.perform(get("/api/v1/workers/profile"))
@@ -61,18 +54,16 @@ class WorkerProfileControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "9876543210")
+    @WithMockUser(username = "user-1", roles = {"WORKER"})
     void testUpdateProfileSuccess() throws Exception {
-        User user = User.builder().id("user-1").phoneNumber("9876543210").userType(UserType.LABOUR).build();
         WorkerProfile updatedProfile = WorkerProfile.builder()
                 .id(1L)
-                .user(user)
+                .userId("user-1")
                 .fullName("John Updated")
                 .experienceYears(5)
                 .workingRadius(15)
                 .build();
 
-        when(userRepository.findByPhoneNumber("9876543210")).thenReturn(Optional.of(user));
         when(workerService.updateProfile(eq("user-1"), any(WorkerProfile.class))).thenReturn(updatedProfile);
 
         mockMvc.perform(put("/api/v1/workers/profile")
@@ -84,12 +75,8 @@ class WorkerProfileControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "1111111111")
+    @WithMockUser(username = "cust-1", roles = {"CUSTOMER"})
     void testCustomerAccessDenied() throws Exception {
-        User user = User.builder().id("cust-1").phoneNumber("1111111111").userType(UserType.CUSTOMER).build();
-
-        when(userRepository.findByPhoneNumber("1111111111")).thenReturn(Optional.of(user));
-
         mockMvc.perform(get("/api/v1/workers/profile"))
                 .andExpect(status().isForbidden());
     }
@@ -97,7 +84,7 @@ class WorkerProfileControllerTest {
     @Test
     void testUnauthenticatedGetProfile() throws Exception {
         mockMvc.perform(get("/api/v1/workers/profile"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -106,16 +93,13 @@ class WorkerProfileControllerTest {
         mockMvc.perform(put("/api/v1/workers/profile")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(profile)))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
     }
 
     @Test
-    @WithMockUser(username = "1111111111")
+    @WithMockUser(username = "cust-1", roles = {"CUSTOMER"})
     void testCustomerPutProfileDenied() throws Exception {
-        User user = User.builder().id("cust-1").phoneNumber("1111111111").userType(UserType.CUSTOMER).build();
         WorkerProfile profile = WorkerProfile.builder().fullName("Test").build();
-
-        when(userRepository.findByPhoneNumber("1111111111")).thenReturn(Optional.of(user));
 
         mockMvc.perform(put("/api/v1/workers/profile")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -124,12 +108,10 @@ class WorkerProfileControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "9876543210")
+    @WithMockUser(username = "user-1", roles = {"WORKER"})
     void testInvalidProfileDataRejected() throws Exception {
-        User user = User.builder().id("user-1").phoneNumber("9876543210").userType(UserType.LABOUR).build();
         WorkerProfile profile = WorkerProfile.builder().fullName("Test").build();
 
-        when(userRepository.findByPhoneNumber("9876543210")).thenReturn(Optional.of(user));
         when(workerService.updateProfile(eq("user-1"), any(WorkerProfile.class)))
                 .thenThrow(new IllegalArgumentException("Invalid profile data"));
 

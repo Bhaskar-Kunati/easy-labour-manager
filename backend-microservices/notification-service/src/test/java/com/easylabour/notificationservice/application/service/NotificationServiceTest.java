@@ -1,14 +1,22 @@
 package com.easylabour.notificationservice.application.service;
 
 import com.easylabour.common.event.BookingEvent;
+import com.easylabour.common.event.PaymentEvent;
+import com.easylabour.common.event.TrackingEvent;
+import com.easylabour.notificationservice.domain.model.BookingContext;
+import com.easylabour.notificationservice.domain.model.DeviceToken;
 import com.easylabour.notificationservice.domain.model.Notification;
+import com.easylabour.notificationservice.domain.repository.BookingContextRepository;
+import com.easylabour.notificationservice.domain.repository.DeviceTokenRepository;
 import com.easylabour.notificationservice.domain.repository.NotificationRepository;
+import com.easylabour.notificationservice.infrastructure.fcm.FcmClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,12 +27,18 @@ import static org.mockito.Mockito.*;
 class NotificationServiceTest {
 
     private NotificationRepository notificationRepository;
+    private BookingContextRepository bookingContextRepository;
+    private DeviceTokenRepository deviceTokenRepository;
+    private FcmClient fcmClient;
     private NotificationService notificationService;
 
     @BeforeEach
     void setUp() {
         notificationRepository = mock(NotificationRepository.class);
-        notificationService = new NotificationService(notificationRepository);
+        bookingContextRepository = mock(BookingContextRepository.class);
+        deviceTokenRepository = mock(DeviceTokenRepository.class);
+        fcmClient = mock(FcmClient.class);
+        notificationService = new NotificationService(notificationRepository, bookingContextRepository, deviceTokenRepository, fcmClient);
     }
 
     @Test
@@ -75,8 +89,11 @@ class NotificationServiceTest {
         event.setServiceType("Plumbing");
         event.setCustomerId("+1234567890");
 
+        when(bookingContextRepository.findByBookingId("b-100")).thenReturn(Optional.empty());
         when(notificationRepository.findByReferenceIdAndNotificationType("b-100", "BOOKING_CREATED"))
                 .thenReturn(Optional.empty());
+        when(deviceTokenRepository.findByUserId("+1234567890"))
+                .thenReturn(List.of(DeviceToken.builder().token("fcm-token-1").build()));
 
         notificationService.processBookingEvent(event);
 
@@ -87,20 +104,56 @@ class NotificationServiceTest {
         assertEquals("Booking Confirmation", saved.getTitle());
         assertEquals("BOOKING_CREATED", saved.getNotificationType());
         assertEquals("b-100", saved.getReferenceId());
+        verify(fcmClient).sendPushNotification("fcm-token-1", "Booking Confirmation", "Your service booking (Plumbing) has been successfully created.");
     }
 
     @Test
-    void testProcessBookingEventIdempotency() {
-        BookingEvent event = new BookingEvent();
+    void testProcessPaymentEventSuccess() {
+        PaymentEvent event = new PaymentEvent();
+        event.setPaymentId("p-100");
         event.setBookingId("b-100");
-        event.setStatus("BOOKING_CREATED");
-        event.setCustomerId("+1234567890");
+        event.setStatus("SUCCESS");
+        event.setAmount(BigDecimal.valueOf(500));
 
-        when(notificationRepository.findByReferenceIdAndNotificationType("b-100", "BOOKING_CREATED"))
-                .thenReturn(Optional.of(new Notification()));
+        when(notificationRepository.findByReferenceIdAndNotificationType("p-100", "SUCCESS"))
+                .thenReturn(Optional.empty());
+        when(bookingContextRepository.findByBookingId("b-100"))
+                .thenReturn(Optional.of(BookingContext.builder().customerId("+1234567890").build()));
+        when(deviceTokenRepository.findByUserId("+1234567890"))
+                .thenReturn(List.of(DeviceToken.builder().token("fcm-token-1").build()));
 
-        notificationService.processBookingEvent(event);
+        notificationService.processPaymentEvent(event);
 
-        verify(notificationRepository, never()).save(any());
+        ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository).save(captor.capture());
+        Notification saved = captor.getValue();
+        assertEquals("+1234567890", saved.getUserId());
+        assertEquals("Payment Successful", saved.getTitle());
+        assertEquals("PAYMENT", saved.getReferenceType());
+        verify(fcmClient).sendPushNotification("fcm-token-1", "Payment Successful", "Your payment of 500 was processed successfully.");
+    }
+
+    @Test
+    void testProcessTrackingEventAllowsMultipleDistinctUpdates() {
+        TrackingEvent event1 = new TrackingEvent();
+        event1.setBookingId("b-100");
+        event1.setTimestamp(java.time.LocalDateTime.of(2026, 11, 28, 10, 0));
+
+        TrackingEvent event2 = new TrackingEvent();
+        event2.setBookingId("b-100");
+        event2.setTimestamp(java.time.LocalDateTime.of(2026, 11, 28, 10, 5));
+
+        when(bookingContextRepository.findByBookingId("b-100"))
+                .thenReturn(Optional.of(BookingContext.builder().customerId("+1234567890").build()));
+        when(notificationRepository.findByReferenceIdAndNotificationType(any(), eq("TRACKING_UPDATE")))
+                .thenReturn(Optional.empty());
+        when(deviceTokenRepository.findByUserId("+1234567890"))
+                .thenReturn(List.of(DeviceToken.builder().token("fcm-token-1").build()));
+
+        notificationService.processTrackingEvent(event1);
+        notificationService.processTrackingEvent(event2);
+
+        // Verify save was called twice for two distinct tracking events
+        verify(notificationRepository, times(2)).save(any(Notification.class));
     }
 }

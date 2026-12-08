@@ -2,6 +2,7 @@ package com.easylabour.app.data.repository
 
 import com.easylabour.app.data.api.AuthService
 import com.easylabour.app.data.api.BookingService
+import com.easylabour.app.data.api.DeviceTokenRequest
 import com.easylabour.app.data.api.LoginRequest
 import com.easylabour.app.data.api.NotificationApiService
 import com.easylabour.app.data.api.OtpRequest
@@ -25,6 +26,14 @@ class AuthRepository @Inject constructor(
     suspend fun login(mobileNumber: String, password: String): AuthResponse {
         val response = authService.login(LoginRequest(mobileNumber, password))
         sessionManager.token = response.token
+        val fcmToken = sessionManager.fcmToken
+        if (!fcmToken.isNullOrBlank()) {
+            try {
+                notificationApiService.registerToken(DeviceTokenRequest(token = fcmToken, deviceType = "ANDROID"))
+            } catch (e: Exception) {
+                // Non-fatal: FCM registration failure does not block login
+            }
+        }
         return response
     }
 

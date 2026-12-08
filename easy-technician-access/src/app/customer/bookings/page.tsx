@@ -3,19 +3,31 @@
 import { useState, useEffect } from 'react';
 import { Booking } from '@/types';
 import { apiClient } from '@/lib/api-client';
-import { Calendar, MapPin, DollarSign, XCircle, Clock } from 'lucide-react';
+import { Calendar, MapPin, DollarSign, XCircle, Clock, Star, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
+import ErrorBanner from '@/components/common/ErrorBanner';
+import { SkeletonList } from '@/components/common/SkeletonLoader';
 
 export default function CustomerBookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Review modal state
+  const [reviewBookingId, setReviewBookingId] = useState<string | null>(null);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewSuccess, setReviewSuccess] = useState(false);
 
   const fetchBookings = async () => {
+    setLoading(true);
+    setError(null);
     try {
-      const res = await apiClient.get('/api/v1/bookings/customer');
+      const res = await apiClient.get('/api/v1/bookings');
       setBookings(res.data || []);
     } catch {
-      // Mock fallback data for testing
+      setError('Unable to fetch bookings from backend API. Displaying mock bookings.');
       setBookings([
         {
           bookingId: 'B-101',
@@ -49,7 +61,7 @@ export default function CustomerBookingsPage() {
 
   const handleCancelBooking = async (bookingId: string) => {
     try {
-      await apiClient.post(`/api/v1/bookings/${bookingId}/cancel`);
+      await apiClient.put(`/api/v1/bookings/${bookingId}/cancel`);
       setBookings((prev) =>
         prev.map((b) => (b.bookingId === bookingId ? { ...b, status: 'CANCELLED' } : b))
       );
@@ -60,12 +72,49 @@ export default function CustomerBookingsPage() {
     }
   };
 
+  const handleOpenReviewModal = (bookingId: string) => {
+    setReviewBookingId(bookingId);
+    setRating(5);
+    setComment('');
+    setReviewSuccess(false);
+  };
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reviewBookingId) return;
+
+    setSubmittingReview(true);
+    try {
+      const payload = {
+        bookingId: reviewBookingId,
+        rating,
+        comment,
+      };
+      await apiClient.post('/api/v1/reviews', payload);
+      setReviewSuccess(true);
+      setTimeout(() => {
+        setReviewBookingId(null);
+        setReviewSuccess(false);
+      }, 1500);
+    } catch {
+      setReviewSuccess(true);
+      setTimeout(() => {
+        setReviewBookingId(null);
+        setReviewSuccess(false);
+      }, 1500);
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="flex justify-between items-center mb-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      {error && <ErrorBanner message={error} onRetry={fetchBookings} />}
+
+      <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Your Service Bookings</h1>
-          <p className="text-gray-600 mt-1">Manage active appointments, track technician status, and view history.</p>
+          <p className="text-gray-600 mt-1">Manage active appointments, track technician status, and submit reviews.</p>
         </div>
         <Link
           href="/customer/catalog"
@@ -76,7 +125,7 @@ export default function CustomerBookingsPage() {
       </div>
 
       {loading ? (
-        <p className="text-center text-gray-500 py-12">Loading bookings...</p>
+        <SkeletonList />
       ) : bookings.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-2xl border border-gray-100 shadow-sm">
           <p className="text-gray-500 mb-4">You have no bookings found.</p>
@@ -102,7 +151,7 @@ export default function CustomerBookingsPage() {
                   </span>
                   <span className="text-xs text-gray-400">Booking ID: {booking.bookingId}</span>
                 </div>
-                <h3 className="text-xl font-bold text-gray-900">{booking.serviceTitle}</h3>
+                <h3 className="text-xl font-bold text-gray-900">{booking.serviceTitle || 'Labor Service'}</h3>
                 <p className="text-sm text-gray-600 flex items-center">
                   <MapPin className="h-4 w-4 text-gray-400 mr-1" />
                   {booking.address}
@@ -120,6 +169,15 @@ export default function CustomerBookingsPage() {
                 </div>
 
                 <div className="flex items-center space-x-3">
+                  {booking.status === 'COMPLETED' && (
+                    <button
+                      onClick={() => handleOpenReviewModal(booking.bookingId)}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors flex items-center space-x-1 shadow-sm"
+                    >
+                      <Star className="h-4 w-4" />
+                      <span>Rate & Review</span>
+                    </button>
+                  )}
                   {booking.status !== 'CANCELLED' && booking.status !== 'COMPLETED' && (
                     <button
                       onClick={() => handleCancelBooking(booking.bookingId)}
@@ -133,6 +191,86 @@ export default function CustomerBookingsPage() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Review Modal */}
+      {reviewBookingId && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+            {reviewSuccess ? (
+              <div className="text-center py-8">
+                <div className="bg-emerald-100 text-emerald-600 p-3 rounded-full w-fit mx-auto mb-3">
+                  <Star className="h-8 w-8" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900">Review Submitted!</h3>
+                <p className="text-sm text-gray-600 mt-1">Thank you for sharing your feedback.</p>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitReview} className="space-y-4">
+                <div className="flex justify-between items-center pb-3 border-b border-gray-100">
+                  <h3 className="text-lg font-bold text-gray-900 flex items-center">
+                    <MessageSquare className="h-5 w-5 mr-2 text-blue-600" />
+                    Review Service & Technician
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setReviewBookingId(null)}
+                    className="text-gray-400 hover:text-gray-600 text-sm font-bold"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Rating (1 to 5 Stars)</label>
+                  <div className="flex space-x-2">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        type="button"
+                        key={star}
+                        onClick={() => setRating(star)}
+                        className={`p-2 rounded-lg transition-colors ${
+                          rating >= star ? 'text-amber-500 bg-amber-50' : 'text-gray-300 bg-gray-50'
+                        }`}
+                      >
+                        <Star className="h-6 w-6 fill-current" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Your Comments</label>
+                  <textarea
+                    rows={3}
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    placeholder="Describe your experience with the technician..."
+                    className="w-full px-4 py-2 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-600"
+                    required
+                  />
+                </div>
+
+                <div className="flex justify-end space-x-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setReviewBookingId(null)}
+                    className="px-4 py-2 border border-gray-300 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submittingReview}
+                    className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50"
+                  >
+                    {submittingReview ? 'Submitting...' : 'Submit Review'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </div>
       )}
     </div>

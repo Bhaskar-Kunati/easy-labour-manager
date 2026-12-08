@@ -24,10 +24,12 @@ public class EventConsumer {
     @KafkaListener(topics = "payment-events", groupId = "notification-group")
     public void consumePaymentEvent(PaymentEvent event) {
         log.info("Consumed payment event: {}", event);
+        notificationService.processPaymentEvent(event);
     }
 
     @KafkaListener(topics = "tracking-events", groupId = "notification-group")
     public void consumeTrackingEvent(TrackingEvent event) {
         log.info("Consumed tracking event: {}", event);
+        notificationService.processTrackingEvent(event);
     }
 }

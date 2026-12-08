@@ -4,15 +4,6 @@ server:
 spring:
   application:
     name: admin-service
-  datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:5433/el_db}
-    username: ${SPRING_DATASOURCE_USERNAME:el_user}
-    password: ${SPRING_DATASOURCE_PASSWORD}
-    driver-class-name: org.postgresql.Driver
-  jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: true
 
 services:
   booking:

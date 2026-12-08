@@ -5,8 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { apiClient } from '@/lib/api-client';
-import { setAuthToken, setCurrentUser } from '@/lib/auth';
 import { Wrench, Lock, Mail, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
@@ -34,29 +32,30 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
     try {
-      // Connects to auth-service via API Gateway
-      const response = await apiClient.post('/api/v1/auth/login', data);
-      const { token, role, email, id } = response.data;
-      
-      setAuthToken(token);
-      setCurrentUser({ id, email, role, phoneNumber: '', token });
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || 'Invalid email or password');
+      }
+
+      const { role } = result;
 
       if (role === 'CUSTOMER') {
         router.push('/customer/dashboard');
       } else if (role === 'TECHNICIAN') {
         router.push('/technician/dashboard');
+      } else if (role === 'ADMIN') {
+        router.push('/admin/dashboard');
       } else {
         router.push('/');
       }
     } catch (err: any) {
-      // Fallback mock sign-in for local development if gateway is not fully seeded
-      if (data.email.includes('customer')) {
-        setAuthToken('mock-jwt-customer-token');
-        setCurrentUser({ id: '1', email: data.email, role: 'CUSTOMER', phoneNumber: '1234567890' });
-        router.push('/customer/dashboard');
-        return;
-      }
-      setError(err.response?.data?.message || 'Invalid email or password. Please try again.');
+      setError(err.message || 'Invalid email or password. Please try again.');
     } finally {
       setLoading(false);
     }

@@ -30,7 +30,7 @@ class AdminAnalyticsControllerTest {
     @Test
     void testGetOverviewUnauthenticatedRejected() throws Exception {
         mockMvc.perform(get("/api/v1/admin/analytics/overview"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

@@ -5,13 +5,13 @@ spring:
   application:
     name: wallet-service
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:5433/el_db}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:5433/eta_wallet_db}
     username: ${SPRING_DATASOURCE_USERNAME:el_user}
     password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     show-sql: true
   kafka:
     bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
@@ -30,3 +30,11 @@ wallet:
   internal:
     booking-secret: ${BOOKING_TO_WALLET_INTERNAL_SECRET}
     admin-secret: ${ADMIN_TO_WALLET_INTERNAL_SECRET}
+
+payment:
+  service:
+    url: ${PAYMENT_SERVICE_URL:http://localhost:8085}
+
+user:
+  service:
+    url: ${USER_SERVICE_URL:http://localhost:8082}

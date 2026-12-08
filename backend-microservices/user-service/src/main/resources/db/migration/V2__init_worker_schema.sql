@@ -10,8 +10,7 @@ CREATE TABLE worker_profiles (
     verification_status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
     working_radius INTEGER DEFAULT 10,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_worker_user FOREIGN KEY (user_id) REFERENCES users(id)
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE worker_skills (

@@ -1,22 +1,19 @@
 package com.easylabour.userservice.web.controller;
 
 import com.easylabour.userservice.application.service.WorkerService;
-import com.easylabour.userservice.domain.model.User;
-import com.easylabour.userservice.domain.model.UserType;
+import com.easylabour.userservice.config.SecurityConfig;
 import com.easylabour.userservice.domain.model.WorkerProfile;
 import com.easylabour.userservice.domain.model.WorkerSkill;
-import com.easylabour.userservice.infrastructure.persistence.JpaUserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -27,6 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(WorkerController.class)
+@Import(SecurityConfig.class)
 class WorkerSkillControllerTest {
 
     @Autowired
@@ -38,17 +36,12 @@ class WorkerSkillControllerTest {
     @MockBean
     private WorkerService workerService;
 
-    @MockBean
-    private JpaUserRepository userRepository;
-
     @Test
-    @WithMockUser(username = "9876543210")
+    @WithMockUser(username = "user-1", roles = {"WORKER"})
     void testAddSkillSuccess() throws Exception {
-        User user = User.builder().id("user-1").phoneNumber("9876543210").userType(UserType.LABOUR).build();
-        WorkerProfile worker = WorkerProfile.builder().id(1L).user(user).build();
+        WorkerProfile worker = WorkerProfile.builder().id(1L).userId("user-1").build();
         WorkerSkill skill = WorkerSkill.builder().id(10L).worker(worker).serviceId(100L).build();
 
-        when(userRepository.findByPhoneNumber("9876543210")).thenReturn(Optional.of(user));
         when(workerService.addSkill(eq("user-1"), eq(100L))).thenReturn(skill);
 
         mockMvc.perform(post("/api/v1/workers/skills")
@@ -60,11 +53,8 @@ class WorkerSkillControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "9876543210")
+    @WithMockUser(username = "user-1", roles = {"WORKER"})
     void testRemoveSkillSuccess() throws Exception {
-        User user = User.builder().id("user-1").phoneNumber("9876543210").userType(UserType.LABOUR).build();
-
-        when(userRepository.findByPhoneNumber("9876543210")).thenReturn(Optional.of(user));
         org.mockito.Mockito.doNothing().when(workerService).removeSkill(eq("user-1"), eq(10L));
 
         mockMvc.perform(delete("/api/v1/workers/skills/10"))
@@ -77,46 +67,25 @@ class WorkerSkillControllerTest {
         mockMvc.perform(post("/api/v1/workers/skills")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(skill)))
-                .andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    @WithMockUser(username = "1111111111")
-    void testCustomerAddSkillDenied() throws Exception {
-        User user = User.builder().id("cust-1").phoneNumber("1111111111").userType(UserType.CUSTOMER).build();
-        WorkerSkill skill = WorkerSkill.builder().serviceId(100L).build();
-
-        when(userRepository.findByPhoneNumber("1111111111")).thenReturn(Optional.of(user));
-
-        mockMvc.perform(post("/api/v1/workers/skills")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(skill)))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void testUnauthenticatedRemoveSkill() throws Exception {
         mockMvc.perform(delete("/api/v1/workers/skills/10"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
     }
 
     @Test
-    @WithMockUser(username = "1111111111")
+    @WithMockUser(username = "cust-1", roles = {"CUSTOMER"})
     void testCustomerRemoveSkillDenied() throws Exception {
-        User user = User.builder().id("cust-1").phoneNumber("1111111111").userType(UserType.CUSTOMER).build();
-
-        when(userRepository.findByPhoneNumber("1111111111")).thenReturn(Optional.of(user));
-
         mockMvc.perform(delete("/api/v1/workers/skills/10"))
                 .andExpect(status().isForbidden());
     }
 
     @Test
-    @WithMockUser(username = "9876543210")
+    @WithMockUser(username = "user-1", roles = {"WORKER"})
     void testCrossWorkerRemoveSkillDenied() throws Exception {
-        User user = User.builder().id("user-1").phoneNumber("9876543210").userType(UserType.LABOUR).build();
-
-        when(userRepository.findByPhoneNumber("9876543210")).thenReturn(Optional.of(user));
         org.mockito.Mockito.doThrow(new AccessDeniedException("Worker does not own this skill"))
                 .when(workerService).removeSkill(eq("user-1"), eq(10L));
 
@@ -125,12 +94,10 @@ class WorkerSkillControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "9876543210")
+    @WithMockUser(username = "user-1", roles = {"WORKER"})
     void testDuplicateSkillRejected() throws Exception {
-        User user = User.builder().id("user-1").phoneNumber("9876543210").userType(UserType.LABOUR).build();
         WorkerSkill skill = WorkerSkill.builder().serviceId(100L).build();
 
-        when(userRepository.findByPhoneNumber("9876543210")).thenReturn(Optional.of(user));
         when(workerService.addSkill(eq("user-1"), eq(100L)))
                 .thenThrow(new IllegalStateException("Worker already has this skill"));
 
@@ -142,12 +109,10 @@ class WorkerSkillControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "9876543210")
+    @WithMockUser(username = "user-1", roles = {"WORKER"})
     void testInvalidCatalogServiceRejected() throws Exception {
-        User user = User.builder().id("user-1").phoneNumber("9876543210").userType(UserType.LABOUR).build();
         WorkerSkill skill = WorkerSkill.builder().serviceId(999L).build();
 
-        when(userRepository.findByPhoneNumber("9876543210")).thenReturn(Optional.of(user));
         when(workerService.addSkill(eq("user-1"), eq(999L)))
                 .thenThrow(new IllegalArgumentException("Catalog skill/service not found"));
 

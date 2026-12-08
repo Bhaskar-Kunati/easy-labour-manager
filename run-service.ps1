@@ -1,10 +1,10 @@
 param (
     [Parameter(Mandatory=$true)]
-    [ValidateSet("auth-service", "user-service", "booking-service", "tracking-service", "payment-service", "notification-service", "review-service", "api-gateway")]
+    [ValidateSet("auth-service", "user-service", "catalog-service", "booking-service", "tracking-service", "payment-service", "notification-service", "review-service", "wallet-service", "admin-service", "api-gateway")]
     [string]$ServiceName
 )
 
-Write-Host "Starting $ServiceName with 256MB memory limit..." -ForegroundColor Green
+Write-Host "Starting $ServiceName with dev profile and 256MB memory limit..." -ForegroundColor Green
 
 # Kill any existing instance of this specific service to prevent port conflicts
 $portMap = @{
@@ -16,22 +16,21 @@ $portMap = @{
     "payment-service" = 8085
     "notification-service" = 8086
     "review-service" = 8087
+    "catalog-service" = 8088
+    "wallet-service" = 8089
+    "admin-service" = 8090
 }
 
 $port = $portMap[$ServiceName]
-$proc = Get-NetTCPConnection -LocalPort $port -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -First 1
+$proc = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -First 1
 if ($proc) {
-    Write-Host "Stopping existing process on port $port..." -ForegroundColor Yellow
+    Write-Host "Stopping existing process on port $port (PID: $proc)..." -ForegroundColor Yellow
     Stop-Process -Id $proc -Force -ErrorAction SilentlyContinue
 }
 
-# Run with reduced memory footprint
-$command = "cd backend-microservices; .\gradlew.bat :$($ServiceName):bootRun --args='--server.port=$port' -PjvmArgs='-Xmx256m -Xms128m'"
-
-# Note: We use environmental variable for Gradle JVM args if the project supports it, 
-# but the most reliable way for bootRun is setting it in the command or gradlew.bat
-$command = "cd backend-microservices; `$env:JAVA_OPTS='-Xmx256m -Xms128m'; .\gradlew.bat :$($ServiceName):bootRun"
+$backendDir = Join-Path $PSScriptRoot "backend-microservices"
+$command = "Set-Location '$backendDir'; `$env:JAVA_OPTS='-Xms128m -Xmx256m'; `$env:JAVA_TOOL_OPTIONS='-Xms128m -Xmx256m'; .\gradlew.bat :$($ServiceName):bootRun --args='--spring.profiles.active=dev --server.port=$port'"
 
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "$command"
 
-Write-Host "$ServiceName is starting in a new window." -ForegroundColor Yellow
+Write-Host "$ServiceName is starting in a new window on port $port (profile: dev)." -ForegroundColor Yellow

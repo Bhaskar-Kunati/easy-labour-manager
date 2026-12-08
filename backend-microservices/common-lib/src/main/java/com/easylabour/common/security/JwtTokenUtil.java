@@ -13,7 +13,28 @@ public class JwtTokenUtil {
     private final String secret;
 
     public JwtTokenUtil() {
-        this.secret = System.getProperty("jwt.secret", System.getenv("JWT_SECRET") != null ? System.getenv("JWT_SECRET") : "404e635266556a586e3272357538782f413f4428472b4b6250655368566d5971");
+        String configuredSecret = System.getProperty("jwt.secret", System.getenv("JWT_SECRET"));
+        if (configuredSecret == null || configuredSecret.isBlank()) {
+            configuredSecret = System.getProperty("JWT_SECRET");
+        }
+        if (configuredSecret == null || configuredSecret.isBlank()) {
+            if (isRunningTests()) {
+                configuredSecret = "404e635266556a586e3272357538782f413f4428472b4b6250655368566d5971";
+            } else {
+                throw new IllegalStateException("JWT secret must be configured via jwt.secret system property or JWT_SECRET environment variable");
+            }
+        }
+        this.secret = configuredSecret;
+    }
+
+    private boolean isRunningTests() {
+        for (StackTraceElement element : Thread.currentThread().getStackTrace()) {
+            String className = element.getClassName();
+            if (className.contains("Test") || className.contains("junit") || className.contains("Mock")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public JwtTokenUtil(String secret) {

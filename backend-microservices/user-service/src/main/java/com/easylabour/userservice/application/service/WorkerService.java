@@ -4,7 +4,6 @@ import com.easylabour.userservice.domain.model.*;
 import com.easylabour.userservice.domain.repository.WorkerProfileRepository;
 import com.easylabour.userservice.domain.repository.WorkerSkillRepository;
 import com.easylabour.userservice.infrastructure.persistence.JpaSkillRepository;
-import com.easylabour.userservice.infrastructure.persistence.JpaUserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -16,7 +15,6 @@ public class WorkerService {
     private final WorkerProfileRepository workerProfileRepository;
     private final WorkerSkillRepository workerSkillRepository;
     private final JpaSkillRepository skillRepository;
-    private final JpaUserRepository userRepository;
 
     @Transactional(readOnly = true)
     public WorkerProfile getProfileByUserId(String userId) {
@@ -29,7 +27,6 @@ public class WorkerService {
         WorkerProfile worker = workerProfileRepository.findByUserId(userId)
             .orElseThrow(() -> new RuntimeException("Worker profile not found"));
 
-        // Update only worker-editable fields
         if (profileInput.getFullName() != null) {
             worker.setFullName(profileInput.getFullName());
         }
@@ -43,7 +40,6 @@ public class WorkerService {
             worker.setWorkingRadius(profileInput.getWorkingRadius());
         }
 
-        // Protected fields (verificationStatus, rating, totalJobs, availabilityStatus) remain unchanged.
         return workerProfileRepository.save(worker);
     }
 
@@ -52,7 +48,6 @@ public class WorkerService {
         if (serviceId == null) {
             throw new IllegalArgumentException("Service ID is required");
         }
-        // Validate catalog skill exists
         if (!skillRepository.existsById(serviceId)) {
             throw new IllegalArgumentException("Catalog skill/service not found");
         }
@@ -60,7 +55,6 @@ public class WorkerService {
         WorkerProfile worker = workerProfileRepository.findByUserId(userId)
             .orElseThrow(() -> new RuntimeException("Worker profile not found"));
 
-        // Check for duplicate skill
         boolean exists = workerSkillRepository.findByWorkerId(worker.getId()).stream()
             .anyMatch(ws -> ws.getServiceId().equals(serviceId));
         if (exists) {
@@ -97,7 +91,6 @@ public class WorkerService {
             .orElseThrow(() -> new RuntimeException("Worker profile not found"));
         
         if (availability == WorkerAvailability.AVAILABLE) {
-            // Validate before making available
             if (worker.getVerificationStatus() != WorkerVerificationStatus.APPROVED) {
                 throw new RuntimeException("Worker not verified");
             }
@@ -105,5 +98,28 @@ public class WorkerService {
         
         worker.setAvailabilityStatus(availability);
         return workerProfileRepository.save(worker);
+    }
+
+    @Transactional
+    public void incrementCompletedJobs(String userId) {
+        WorkerProfile worker = workerProfileRepository.findByUserId(userId)
+                .orElseThrow(() -> new RuntimeException("Worker profile not found"));
+        int currentJobs = worker.getTotalJobs() != null ? worker.getTotalJobs() : 0;
+        worker.setTotalJobs(currentJobs + 1);
+        workerProfileRepository.save(worker);
+    }
+
+    @Transactional
+    public void updateWorkerRating(String userId, Integer newRating) {
+        WorkerProfile worker = workerProfileRepository.findByUserId(userId)
+                .orElseThrow(() -> new RuntimeException("Worker profile not found"));
+        int currentCount = worker.getReviewCount() != null ? worker.getReviewCount() : 0;
+        double currentRating = worker.getRating() != null ? worker.getRating() : 0.0;
+
+        double newAverage = ((currentRating * currentCount) + newRating) / (currentCount + 1);
+
+        worker.setReviewCount(currentCount + 1);
+        worker.setRating(newAverage);
+        workerProfileRepository.save(worker);
     }
 }

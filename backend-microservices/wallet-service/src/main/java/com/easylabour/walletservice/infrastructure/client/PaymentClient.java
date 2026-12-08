@@ -11,7 +11,7 @@ import org.springframework.web.client.RestTemplate;
 public class PaymentClient {
     private final RestTemplate restTemplate;
 
-    @Value("${payment.service.url:http://localhost:8085}")
+    @Value("${PAYMENT_SERVICE_URL:${payment.service.url:http://localhost:8085}}")
     private String paymentServiceUrl;
 
     public PaymentResponseDto getPayment(Long paymentId) {

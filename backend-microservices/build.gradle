@@ -37,6 +37,15 @@ subprojects {
         }
     }
 
+    def migrationServices = ['auth-service', 'user-service', 'booking-service', 'catalog-service', 'payment-service', 'notification-service', 'review-service', 'wallet-service']
+    if (migrationServices.contains(it.name)) {
+        task runFlyway(type: JavaExec) {
+            classpath = sourceSets.main.runtimeClasspath
+            mainClass = 'com.easylabour.common.migration.StandaloneFlywayRunner'
+            args project.name
+        }
+    }
+
     dependencies {
         compileOnly 'org.projectlombok:lombok'
         annotationProcessor 'org.projectlombok:lombok'
@@ -45,5 +54,7 @@ subprojects {
 
     test {
         useJUnitPlatform()
+        systemProperty 'JWT_SECRET', '404e635266556a586e3272357538782f413f4428472b4b6250655368566d5971'
+        systemProperty 'jwt.secret', '404e635266556a586e3272357538782f413f4428472b4b6250655368566d5971'
     }
 }

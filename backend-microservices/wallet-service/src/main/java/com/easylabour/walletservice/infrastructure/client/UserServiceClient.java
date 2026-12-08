@@ -13,7 +13,7 @@ import org.springframework.web.client.RestTemplate;
 public class UserServiceClient {
     private final RestTemplate restTemplate;
 
-    @Value("${user.service.url:http://localhost:8082}")
+    @Value("${USER_SERVICE_URL:${user.service.url:http://localhost:8082}}")
     private String userServiceUrl;
 
     public boolean verifyDestination(String userId, String destinationId, String destinationType) {

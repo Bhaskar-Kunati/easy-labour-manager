@@ -4,7 +4,6 @@ import com.easylabour.userservice.domain.model.*;
 import com.easylabour.userservice.domain.repository.WorkerProfileRepository;
 import com.easylabour.userservice.domain.repository.WorkerSkillRepository;
 import com.easylabour.userservice.infrastructure.persistence.JpaSkillRepository;
-import com.easylabour.userservice.infrastructure.persistence.JpaUserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -31,9 +30,6 @@ class WorkerServiceTest {
     @Mock
     private JpaSkillRepository skillRepository;
 
-    @Mock
-    private JpaUserRepository userRepository;
-
     @InjectMocks
     private WorkerService workerService;
 
@@ -44,10 +40,9 @@ class WorkerServiceTest {
 
     @Test
     void updateProfileProtectsFields() {
-        User user = User.builder().id("user-1").build();
         WorkerProfile existing = WorkerProfile.builder()
                 .id(1L)
-                .user(user)
+                .userId("user-1")
                 .fullName("Old Name")
                 .experienceYears(2)
                 .workingRadius(10)
@@ -84,8 +79,7 @@ class WorkerServiceTest {
 
     @Test
     void addSkillValidatesCatalogAndDuplicate() {
-        User user = User.builder().id("user-1").build();
-        WorkerProfile worker = WorkerProfile.builder().id(1L).user(user).build();
+        WorkerProfile worker = WorkerProfile.builder().id(1L).userId("user-1").build();
 
         when(workerProfileRepository.findByUserId("user-1")).thenReturn(Optional.of(worker));
         when(skillRepository.existsById(100L)).thenReturn(false);
@@ -104,11 +98,8 @@ class WorkerServiceTest {
 
     @Test
     void removeSkillEnforcesOwnership() {
-        User user1 = User.builder().id("user-1").build();
-        WorkerProfile worker1 = WorkerProfile.builder().id(1L).user(user1).build();
-
-        User user2 = User.builder().id("user-2").build();
-        WorkerProfile worker2 = WorkerProfile.builder().id(2L).user(user2).build();
+        WorkerProfile worker1 = WorkerProfile.builder().id(1L).userId("user-1").build();
+        WorkerProfile worker2 = WorkerProfile.builder().id(2L).userId("user-2").build();
 
         WorkerSkill skill = WorkerSkill.builder().id(10L).worker(worker2).serviceId(100L).build();
 

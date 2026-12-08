@@ -2,7 +2,6 @@ package com.easylabour.userservice.application.service;
 
 import com.easylabour.userservice.domain.model.Address;
 import com.easylabour.userservice.domain.repository.AddressRepository;
-import com.easylabour.userservice.infrastructure.persistence.JpaUserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,7 +12,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AddressService {
     private final AddressRepository addressRepository;
-    private final JpaUserRepository userRepository;
 
     @Transactional(readOnly = true)
     public List<Address> getAddresses(String userId) {
@@ -22,15 +20,11 @@ public class AddressService {
 
     @Transactional
     public Address createAddress(String userId, Address address) {
-        // Handle isDefault: if new address is default, reset others
         if (Boolean.TRUE.equals(address.getIsDefault())) {
             resetDefaultAddresses(userId);
         }
         
-        // Fetch the user properly
-        address.setUser(userRepository.findById(userId)
-            .orElseThrow(() -> new RuntimeException("User not found")));
-            
+        address.setUserId(userId);
         return addressRepository.save(address);
     }
     
